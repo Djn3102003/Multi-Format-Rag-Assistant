@@ -114,17 +114,13 @@ User Question |
 ```text
 Multi-Format-RAG/
 │
+├── .github/
+├── .gitignore
+├── README.md
 ├── app.py
 ├── rag.py
 ├── rebuild_embeddings.py
-├── requirements.txt
-├── README.md
-├── .gitignore
-├── documents.json
-│
-├── uploads/
-├── qdrant_data/
-└── venv/
+└── requirements.txt
 ```
 
 **Main files:**
@@ -140,8 +136,8 @@ Multi-Format-RAG/
 ### 1. Clone the repository
 
 ```bash
-git clone YOUR_GITHUB_REPOSITORY_URL
-cd Multi-Format-RAG
+git clone https://github.com/Djn3102003/Multi-Format-Rag-Assistant.git
+cd Multi-Format-Rag-Assistant
 ```
 
 ### 2. Create a virtual environment
