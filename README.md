@@ -196,7 +196,7 @@ It demonstrates how document extraction, text chunking, vector embeddings, seman
 
 **Dhananjayan M**
 
-GitHub: Add your GitHub profile link here.
+GitHub: https://github.com/Djn3102003
 
 ---
 
