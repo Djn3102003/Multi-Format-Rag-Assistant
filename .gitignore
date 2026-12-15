@@ -1,0 +1,69 @@
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Virtual environment
+venv/
+.venv/
+
+# Environment variables and secrets
+.env
+*.env
+
+# Uploaded documents and test files
+uploads/
+extraction_output.txt
+samplefortest.docx
+
+# Qdrant local databases
+qdrant_data/
+qdrant_data_old/
+qdrant_data_backup/
+qdrant_test_data/
+
+# Backup files
+documents_backup.json
+
+# IDE settings
+.vscode/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Virtual environment
+venv/
+.venv/
+
+# Environment variables and secrets
+.env
+*.env
+
+# Uploaded documents and test files
+uploads/
+extraction_output.txt
+samplefortest.docx
+
+# Qdrant local databases
+qdrant_data/
+qdrant_data_old/
+qdrant_data_backup/
+qdrant_test_data/
+
+# Backup files
+documents_backup.json
+
+# IDE settings
+.vscode/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Local document metadata
+documents.json
+documents_backup.json
