@@ -1,7 +1,6 @@
  📚 Multi-Format RAG Assistant
 
-A document-based Question Answering application built using *Python, Streamlit, LangChain, Qdrant, FastEmbed, and Ollama*<img width="1788" height="816" alt="Screenshot 2026-12-15 140440" src="https://github.com/user-attachments/assets/53d7375d-20df-4107-a898-85913138a522" />
-<img width="1788" height="816" alt="Screenshot 2026-12-15 140440" src="https://github.com/user-attachments/assets/9bd3d1a6-a16f-4b8d-8111-b5d23a30b1fa" />
+A document-based Question Answering application built using *Python, Streamlit, LangChain, Qdrant, FastEmbed, and Ollama*
 .
 
 The application allows users to upload documents in multiple formats, extract their contents, store document embeddings in a vector database, and ask questions using a locally running Large Language Model (LLM).
