@@ -130,7 +130,7 @@ Main files:
 - `rag.py` – Document extraction, chunking, embedding, retrieval, and answer generation logic.
 - `rebuild_embeddings.py` – Rebuilds document embeddings and Qdrant storage.
 - `requirements.txt` – Python dependencies.
-- `documents.json` – Document metadata and manifest.
+
 
  💻 Installation and Setup
 
