@@ -11,6 +11,7 @@ from langchain_text_splitters import RecursiveCharacterTextSplitter
 import uuid
 from qdrant_client import QdrantClient, models
 import ollama
+from functools import lru_cache
 
 
 # ==========================================
@@ -434,7 +435,11 @@ def store_embeddings(client, embedded_chunks):
 # QDRANT SIMILARITY SEARCH
 # ==========================================
 
-
+@lru_cache(maxsize=1)
+def get_embedding_model():
+    return TextEmbedding(
+        model_name="BAAI/bge-base-en-v1.5"
+    )
 
 
 
@@ -448,9 +453,7 @@ def search_similar_chunks(
     if not allowed_document_ids:
         return []
 
-    embedding_model = TextEmbedding(
-        model_name="BAAI/bge-base-en-v1.5"
-    )
+    embedding_model = get_embedding_model()
 
     query_vector = list(
         embedding_model.query_embed(question)
@@ -504,6 +507,23 @@ def search_similar_chunks(
 # ==========================================
 # ANSWER GENERATION USING OLLAMA
 # ==========================================
+
+
+def get_app_setting(name, default=None):
+    """
+    Read a setting from Streamlit Secrets when deployed.
+    Fall back to an environment variable for local/server use.
+    """
+    try:
+        import streamlit as st
+
+        value = st.secrets.get(name, default)
+        if value is not None:
+            return value
+    except Exception:
+        pass
+
+    return os.getenv(name, default)
 
 
 def generate_answer(question, results):
@@ -570,21 +590,55 @@ QUESTION:
 ANSWER:
 """
 
-    response = ollama.chat(
-        model="llama3.1:8b",
-        messages=[
-            {
-                "role": "user",
-                "content": prompt
-            }
-        ],
-        options={
-            "temperature": 0,
-            "num_predict": 512
-        }
-    )
+    provider = str(get_app_setting("LLM_PROVIDER", "ollama")).lower()
 
-    return response["message"]["content"].strip()
+    if provider == "gemini":
+        api_key = get_app_setting("GEMINI_API_KEY")
+        if not api_key:
+            raise ValueError(
+                "GEMINI_API_KEY is missing. Add it to Streamlit Secrets."
+            )
+
+        from google import genai
+        from google.genai import types
+
+        model_name = get_app_setting("GEMINI_MODEL", "gemini-3.8-flash")
+        gemini_client = genai.Client(api_key=api_key)
+
+        response = gemini_client.models.generate_content(
+            model=model_name,
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                temperature=0,
+                max_output_tokens=512
+            )
+        )
+
+        if not response.text:
+            raise ValueError("Gemini returned an empty response.")
+
+        return response.text.strip()
+
+    if provider == "ollama":
+        response = ollama.chat(
+            model="llama3.1:8b",
+            messages=[
+                {
+                    "role": "user",
+                    "content": prompt
+                }
+            ],
+            options={
+                "temperature": 0,
+                "num_predict": 512
+            }
+        )
+
+        return response["message"]["content"].strip()
+
+    raise ValueError(
+        "Invalid LLM_PROVIDER. Choose either 'ollama' or 'gemini'."
+    )
 
 
 # ==========================================
