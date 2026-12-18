@@ -202,5 +202,7 @@ Screenshots for your reference.
 <img width="1788" height="816" alt="Screenshot 2026-12-15 140440" src="https://github.com/user-attachments/assets/643f30d4-8806-4f2e-a0de-f3a6f1ed1c79" />
 
 
+Live demo: https://multi-format-rag-assistant-7o3rclzmudz9mmkmrdlbag.streamlit.app/
+
 
 ⭐ If you find this project useful, consider giving it a star on GitHub.
