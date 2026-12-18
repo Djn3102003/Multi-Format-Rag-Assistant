@@ -504,9 +504,30 @@ def search_similar_chunks(
 
 
 
+
 # ==========================================
-# ANSWER GENERATION USING OLLAMA
+# ANSWER GENERATION USING GEMINI / OLLAMA
 # ==========================================
+
+def get_app_setting(name, default=None):
+    """Read settings from Streamlit Secrets or environment variables."""
+    try:
+        import streamlit as st
+        value = st.secrets.get(name, default)
+
+        if value is not None:
+            return value
+    except Exception:
+        pass
+
+    return os.getenv(name, default)
+
+
+@lru_cache(maxsize=1)
+def get_gemini_client(api_key):
+    """Reuse the Gemini client across questions."""
+    from google import genai
+    return genai.Client(api_key=api_key)
 
 
 def get_app_setting(name, default=None):
@@ -531,86 +552,97 @@ def generate_answer(question, results):
     if not results:
         return "Not available in the uploaded documents."
 
-    context = ""
+    # Build context from retrieved document chunks
+    context_parts = []
 
     for index, result in enumerate(results, start=1):
 
         metadata = result.payload["metadata"]
 
-        context += f"""
-Document Chunk {index}
-Source: {metadata.get('source')}
+        context_parts.append(
+            f"""
+Chunk {index}
+Source: {metadata.get('source', 'Unknown')}
 Page: {metadata.get('page', 'N/A')}
 
 Content:
 {result.payload['text']}
-
 """
+        )
 
+    context = "\n".join(context_parts)
+
+    # General-purpose document QA prompt
     prompt = f"""
-You are a precise document question-answering assistant.
+You are an intelligent document question-answering assistant.
 
-Answer questions strictly using the supplied document context.
+Answer the user's question using ONLY the supplied document context.
 
-IMPORTANT RULES:
+INSTRUCTIONS:
 
-1. Use ONLY information explicitly available in the context.
-2. Never invent, assume, or add information from outside the documents.
-3. Do not treat technologies, tools, features, modules,
-   workflows, or implementation components as separate projects.
-4. A project must be explicitly identified as a project
-   in the document.
-5. If the question asks for ALL projects, include every
-   explicitly named project supported by the context.
-6. Do not omit a project when its name and description
-   are available in the context.
-7. Do not repeat projects.
-8. Do not create additional project names.
-9. If the context does not contain sufficient information,
-   respond exactly:
-   Not available in the uploaded documents.
+1. Read all the provided chunks before answering.
+2. Combine information from multiple chunks when relevant.
+3. Give a complete and meaningful answer.
+4. Do not return only one sentence when the context contains
+   more useful information.
+5. Use clear headings and bullet points where appropriate.
+6. Explain technical concepts in simple language.
+7. Include examples only when they are available in the documents.
+8. Do not invent facts or use outside knowledge.
+9. Avoid repeating the same information.
+10. If the context contains only partial information, explain
+    what is available without inventing missing details.
+11. If the answer cannot be found in the context, respond exactly:
+    Not available in the uploaded documents.
 
-SPECIAL INSTRUCTION FOR PROJECT QUESTIONS:
+For definition questions:
+Provide a clear definition and explanation.
 
-If the question asks about projects:
-- List only explicitly named standalone projects.
-- Include their descriptions if available.
-- Do not list RAG pipelines, Streamlit interfaces,
-  technologies, or project features as separate projects
-  unless the document explicitly identifies them as projects.
+For questions asking for uses, advantages, features or types:
+Include all relevant points available in the context.
 
-Use clear bullet points and simple language.
+For technical questions:
+Explain the concept step by step when the context supports it.
 
 DOCUMENT CONTEXT:
 {context}
 
-QUESTION:
+USER QUESTION:
 {question}
 
-ANSWER:
+Provide a complete, well-structured answer:
 """
 
-    provider = str(get_app_setting("LLM_PROVIDER", "ollama")).lower()
 
+    provider = str(
+        get_app_setting("LLM_PROVIDER", "ollama")
+    ).lower()
+
+    # GEMINI
     if provider == "gemini":
+
         api_key = get_app_setting("GEMINI_API_KEY")
+
         if not api_key:
             raise ValueError(
-                "GEMINI_API_KEY is missing. Add it to Streamlit Secrets."
+                "GEMINI_API_KEY is missing from Streamlit Secrets."
             )
 
-        from google import genai
         from google.genai import types
 
-        model_name = get_app_setting("GEMINI_MODEL", "gemini-3.8-flash")
-        gemini_client = genai.Client(api_key=api_key)
+        model_name = get_app_setting(
+            "GEMINI_MODEL",
+            "gemini-3.8-flash"
+        )
 
-        response = gemini_client.models.generate_content(
+        client = get_gemini_client(api_key)
+
+        response = client.models.generate_content(
             model=model_name,
             contents=prompt,
             config=types.GenerateContentConfig(
                 temperature=0,
-                max_output_tokens=512
+                max_output_tokens=1024
             )
         )
 
@@ -619,7 +651,9 @@ ANSWER:
 
         return response.text.strip()
 
+    # LOCAL OLLAMA
     if provider == "ollama":
+
         response = ollama.chat(
             model="llama3.1:8b",
             messages=[
@@ -630,16 +664,15 @@ ANSWER:
             ],
             options={
                 "temperature": 0,
-                "num_predict": 512
+                "num_predict": 1024
             }
         )
 
         return response["message"]["content"].strip()
 
     raise ValueError(
-        "Invalid LLM_PROVIDER. Choose either 'ollama' or 'gemini'."
+        "Invalid LLM_PROVIDER. Choose 'ollama' or 'gemini'."
     )
-
 
 # ==========================================
 # 8. TESTING
